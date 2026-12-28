@@ -18,7 +18,10 @@ async function show(title: string, input: object) {
 }
 
 const blocked = await show("1. High risk, no approval: blocked", request);
-await show("2. Forged approvedBy, nothing recorded: blocked", { ...request, approvedBy: "user-carol" });
+await show("2. Forged approvedBy, nothing recorded: blocked", {
+  ...request,
+  approvedBy: "user-carol",
+});
 
 const recorded = deps.approvals.recordApproval(deps.audit, {
   approvalRequestId: blocked.approvalRequestId!,
@@ -28,7 +31,10 @@ const recorded = deps.approvals.recordApproval(deps.audit, {
 });
 console.log(`\n*** user-carol (compliance_officer) records an approval: ${recorded}`);
 
-await show("3. Same request, approval on record: executed", { ...request, approvedBy: "user-carol" });
+await show("3. Same request, approval on record: executed", {
+  ...request,
+  approvedBy: "user-carol",
+});
 await show("4. Unauthorized role: denied", { ...request, userId: "user-dan", role: "analyst" });
 await show("5. Another tenant's vendor: rejected", { ...request, vendorId: "vendor-y" });
 await show("6. Complete evidence: medium risk, no approval needed", {

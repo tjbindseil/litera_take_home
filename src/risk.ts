@@ -94,8 +94,10 @@ export async function evaluateRisk(input: {
 
   const reasons = [...rules.reasons];
   if (!assessment) reasons.push("AI assessment was unusable, so risk defaults to high.");
-  else if (riskLevel !== floor) reasons.push(`AI assessment raised risk from ${floor} to ${riskLevel}.`);
-  if (evidence.some((d) => !d.verified)) reasons.push("Unverified documents were not accepted as proof.");
+  else if (riskLevel !== floor)
+    reasons.push(`AI assessment raised risk from ${floor} to ${riskLevel}.`);
+  if (evidence.some((d) => !d.verified))
+    reasons.push("Unverified documents were not accepted as proof.");
   if (reasons.length === 0) reasons.push("All required evidence is present and verified.");
 
   // The model supplies IDs only; snippets always come from the retrieved documents.

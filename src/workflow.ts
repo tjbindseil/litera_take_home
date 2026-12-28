@@ -30,7 +30,11 @@ export async function runWorkflow(input: unknown, deps: WorkflowDeps): Promise<W
   const parsed = WorkflowRequest.safeParse(input);
   if (!parsed.success) {
     const attemptedAction =
-      typeof input === "object" && input !== null && "requestedAction" in input && input.requestedAction !== undefined;
+      typeof input === "object" &&
+      input !== null &&
+      "requestedAction" in input &&
+      input.requestedAction !== undefined;
+    // Code Review Note: don't want sensitive data to leak into the audit trail, if the request is malformed, clear tenant and user
     return reject(deps, attemptedAction, {
       correlationId: runId,
       tenantId: "unknown",
@@ -39,7 +43,15 @@ export async function runWorkflow(input: unknown, deps: WorkflowDeps): Promise<W
       invalidFields: [...new Set(parsed.error.issues.map((i) => String(i.path[0] ?? "request")))],
     });
   }
-  const { tenantId, userId, role, vendorId, question, requestedAction: action, approvedBy } = parsed.data;
+  const {
+    tenantId,
+    userId,
+    role,
+    vendorId,
+    question,
+    requestedAction: action,
+    approvedBy,
+  } = parsed.data;
   const auditBase = { correlationId: runId, tenantId, userId, vendorId, action };
   trace("1 request valid", { runId, tenantId, userId, role, vendorId, action });
   if (!vendorExists(tenantId, vendorId)) return reject(deps, action !== undefined, auditBase);
@@ -113,7 +125,12 @@ export async function runWorkflow(input: unknown, deps: WorkflowDeps): Promise<W
     status = "failed";
   }
   trace("6 action finished", { runId, action, status });
-  writeAuditEvent(deps.audit, { ...attempt, type: "action_result", status, approvedBy: verifiedApprover });
+  writeAuditEvent(deps.audit, {
+    ...attempt,
+    type: "action_result",
+    status,
+    approvedBy: verifiedApprover,
+  });
   return respond(status, { approvalRequestId, approved: requiresApproval });
 }
 

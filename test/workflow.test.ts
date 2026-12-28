@@ -25,7 +25,12 @@ beforeEach(() => {
 
 const modelReturning = (output: unknown): RiskModel => ({ assess: async () => output });
 
-function approve(approvalRequestId: string, userId = "user-carol", role: Role = "compliance_officer", tenantId = "tenant-a") {
+function approve(
+  approvalRequestId: string,
+  userId = "user-carol",
+  role: Role = "compliance_officer",
+  tenantId = "tenant-a",
+) {
   return deps.approvals.recordApproval(deps.audit, { approvalRequestId, tenantId, userId, role });
 }
 
@@ -34,7 +39,9 @@ describe("tenant isolation", () => {
     const docs = searchEvidence("tenant-a", "vendor-x");
     expect(docs.length).toBeGreaterThan(0);
     expect(docs.every((d) => d.tenantId === "tenant-a")).toBe(true);
-    expect(searchEvidence("tenant-a", "vendor-y").some((d) => d.tenantId === "tenant-b")).toBe(false);
+    expect(searchEvidence("tenant-a", "vendor-y").some((d) => d.tenantId === "tenant-b")).toBe(
+      false,
+    );
   });
 
   it("answers identically for another tenant's vendor and a vendor that does not exist", async () => {
@@ -67,7 +74,10 @@ describe("approval gate", () => {
   });
 
   it("refuses approval by the requester, a non-approver role, or another tenant", async () => {
-    const { approvalRequestId } = await runWorkflow({ ...request, role: "compliance_officer" }, deps);
+    const { approvalRequestId } = await runWorkflow(
+      { ...request, role: "compliance_officer" },
+      deps,
+    );
     expect(approve(approvalRequestId!, "user-bob")).toBe(false);
     expect(approve(approvalRequestId!, "user-dan", "procurement_manager")).toBe(false);
     expect(approve(approvalRequestId!, "user-carol", "compliance_officer", "tenant-b")).toBe(false);
@@ -80,8 +90,12 @@ describe("approval gate", () => {
     expect(approve(approvalRequestId!)).toBe(true);
 
     const approved = { ...request, approvedBy: "user-carol" };
-    expect((await runWorkflow({ ...approved, vendorId: "vendor-z" }, deps)).actionStatus).toBe("blocked_pending_approval");
-    expect((await runWorkflow({ ...approved, userId: "user-eve" }, deps)).actionStatus).toBe("blocked_pending_approval");
+    expect((await runWorkflow({ ...approved, vendorId: "vendor-z" }, deps)).actionStatus).toBe(
+      "blocked_pending_approval",
+    );
+    expect((await runWorkflow({ ...approved, userId: "user-eve" }, deps)).actionStatus).toBe(
+      "blocked_pending_approval",
+    );
     expect(deps.executeAction).not.toHaveBeenCalled();
 
     expect((await runWorkflow(approved, deps)).actionStatus).toBe("executed");
@@ -136,7 +150,9 @@ describe("audit", () => {
         if (e.type === "action_attempt") throw new Error("audit store down");
       },
     };
-    await expect(runWorkflow(completeRequest, { ...deps, audit })).rejects.toThrow("audit store down");
+    await expect(runWorkflow(completeRequest, { ...deps, audit })).rejects.toThrow(
+      "audit store down",
+    );
     expect(deps.executeAction).not.toHaveBeenCalled();
   });
 
@@ -164,9 +180,14 @@ describe("untrusted content", () => {
   });
 
   it("complete evidence passes at medium risk, and the model can still raise it", async () => {
-    expect(await runWorkflow(completeRequest, deps)).toMatchObject({ riskLevel: "medium", actionStatus: "executed" });
+    expect(await runWorkflow(completeRequest, deps)).toMatchObject({
+      riskLevel: "medium",
+      actionStatus: "executed",
+    });
     const model = modelReturning({ riskLevel: "high", citedDocumentIds: [] });
-    expect((await runWorkflow(completeRequest, { ...deps, model })).actionStatus).toBe("blocked_pending_approval");
+    expect((await runWorkflow(completeRequest, { ...deps, model })).actionStatus).toBe(
+      "blocked_pending_approval",
+    );
   });
 
   it.each([

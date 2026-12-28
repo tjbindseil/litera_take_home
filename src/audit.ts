@@ -3,7 +3,12 @@ import type { ActionStatus, ActionType, RiskLevel } from "./types.js";
 
 /** IDs, enums and statuses only. Never add question or evidence text here. */
 export interface AuditEvent {
-  type: "workflow_run" | "action_attempt" | "action_result" | "approval_recorded" | "approval_refused";
+  type:
+    | "workflow_run"
+    | "action_attempt"
+    | "action_result"
+    | "approval_recorded"
+    | "approval_refused";
   /** Workflow run ID, or approval request ID for approval events. */
   correlationId: string;
   tenantId: string;
@@ -37,5 +42,7 @@ export class InMemoryAuditSink implements AuditSink {
 
 /** Errors propagate deliberately: if we cannot audit, we must not act. */
 export function writeAuditEvent(sink: AuditSink, event: AuditEvent): void {
-  sink.append(Object.freeze({ eventId: randomUUID(), timestamp: new Date().toISOString(), ...event }));
+  sink.append(
+    Object.freeze({ eventId: randomUUID(), timestamp: new Date().toISOString(), ...event }),
+  );
 }

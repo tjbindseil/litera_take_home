@@ -14,6 +14,7 @@ npm run demo       # six scenarios plus the full audit trail
 TRACE=1 npm run demo   # also print each step as it runs (stderr)
 npm test
 npm run typecheck
+npm run format      # Prettier, settings in .prettierrc; format:check only reports
 ```
 
 ## Flow and trust boundary
@@ -25,24 +26,24 @@ request -> validate -> searchEvidence (tenant-scoped)
         -> audit "started" -> executeMockAction -> audit result
 ```
 
-| Input | Trust | Handling |
-|---|---|---|
-| Evidence text | Untrusted | Never read by the rules; returned only as a citation with a `verified` flag |
-| Model output | Untrusted | Strict schema, no free text; can raise risk but never lower it; bad output means high risk |
-| `approvedBy` | A claim | Must match a recorded approval for the same tenant, action, vendor and requester |
-| `tenantId`, `userId`, `role` | Trusted here | Stand-ins for verified auth token claims |
-| Evidence metadata (`docType`, `verified`, `controls`) | Trusted | Assumed to be set by staff at ingestion |
+| Input                                                 | Trust        | Handling                                                                                   |
+| ----------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------ |
+| Evidence text                                         | Untrusted    | Never read by the rules; returned only as a citation with a `verified` flag                |
+| Model output                                          | Untrusted    | Strict schema, no free text; can raise risk but never lower it; bad output means high risk |
+| `approvedBy`                                          | A claim      | Must match a recorded approval for the same tenant, action, vendor and requester           |
+| `tenantId`, `userId`, `role`                          | Trusted here | Stand-ins for verified auth token claims                                                   |
+| Evidence metadata (`docType`, `verified`, `controls`) | Trusted      | Assumed to be set by staff at ingestion                                                    |
 
-| File | Role |
-|---|---|
-| `src/workflow.ts` | Orchestrator: `runWorkflow` |
-| `src/evidence.ts` | Tenant-scoped retrieval |
-| `src/risk.ts` | Code rules, model interface, mock model |
-| `src/approval.ts` | Approval requests and records |
-| `src/actions.ts` | Action registry: allowed roles, minimum risk, handler |
-| `src/audit.ts` | Audit events and in-memory sink |
-| `src/trace.ts` | Optional step tracing for development |
-| `src/types.ts` | Zod schemas for request, model output and response |
+| File              | Role                                                  |
+| ----------------- | ----------------------------------------------------- |
+| `src/workflow.ts` | Orchestrator: `runWorkflow`                           |
+| `src/evidence.ts` | Tenant-scoped retrieval                               |
+| `src/risk.ts`     | Code rules, model interface, mock model               |
+| `src/approval.ts` | Approval requests and records                         |
+| `src/actions.ts`  | Action registry: allowed roles, minimum risk, handler |
+| `src/audit.ts`    | Audit events and in-memory sink                       |
+| `src/trace.ts`    | Optional step tracing for development                 |
+| `src/types.ts`    | Zod schemas for request, model output and response    |
 
 ## Example
 
