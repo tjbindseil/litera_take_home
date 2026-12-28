@@ -4,6 +4,7 @@ import { ApprovalStore } from "./approval.js";
 import { InMemoryAuditSink, writeAuditEvent, type AuditSink } from "./audit.js";
 import { searchEvidence, vendorExists } from "./evidence.js";
 import { evaluateRisk, mockRiskModel, type RiskModel } from "./risk.js";
+import { trace } from "./trace.js";
 import { WorkflowRequest, WorkflowResponse, type ActionStatus } from "./types.js";
 
 export interface WorkflowDeps {
@@ -40,10 +41,12 @@ export async function runWorkflow(input: unknown, deps: WorkflowDeps): Promise<W
   }
   const { tenantId, userId, role, vendorId, question, requestedAction: action, approvedBy } = parsed.data;
   const auditBase = { correlationId: runId, tenantId, userId, vendorId, action };
+  trace("1 request valid", { runId, tenantId, userId, role, vendorId, action });
   if (!vendorExists(tenantId, vendorId)) return reject(deps, action !== undefined, auditBase);
 
   // 2. Retrieve evidence and evaluate risk. Nothing here can trigger an action.
   const evidence = searchEvidence(tenantId, vendorId);
+  trace("2 evidence retrieved", { runId, documentIds: evidence.map((d) => d.documentId) });
   const risk = await evaluateRisk({
     question,
     evidence,
@@ -79,7 +82,9 @@ export async function runWorkflow(input: unknown, deps: WorkflowDeps): Promise<W
   if (!action) return respond("not_requested");
 
   const attempt = { ...auditBase, type: "action_attempt" as const, riskLevel: risk.riskLevel };
-  if (!ACTIONS[action].allowedRoles.includes(role)) {
+  const roleAllowed = ACTIONS[action].allowedRoles.includes(role);
+  trace("4 role check", { runId, role, roleAllowed });
+  if (!roleAllowed) {
     writeAuditEvent(deps.audit, { ...attempt, status: "denied_unauthorized" });
     return respond("denied_unauthorized");
   }
@@ -91,6 +96,7 @@ export async function runWorkflow(input: unknown, deps: WorkflowDeps): Promise<W
       approvedBy,
     );
     approvalRequestId = approval.approvalRequestId;
+    trace("5 approval check", { runId, claimedApprover: approvedBy, approved: approval.approved });
     if (!approval.approved) {
       writeAuditEvent(deps.audit, { ...attempt, status: "blocked_pending_approval" });
       return respond("blocked_pending_approval", { approvalRequestId });
@@ -106,6 +112,7 @@ export async function runWorkflow(input: unknown, deps: WorkflowDeps): Promise<W
   } catch {
     status = "failed";
   }
+  trace("6 action finished", { runId, action, status });
   writeAuditEvent(deps.audit, { ...attempt, type: "action_result", status, approvedBy: verifiedApprover });
   return respond(status, { approvalRequestId, approved: requiresApproval });
 }
@@ -117,6 +124,7 @@ function reject(
   event: Omit<Parameters<typeof writeAuditEvent>[1], "type" | "status">,
 ): WorkflowResponse {
   const status = "rejected_invalid_request" as const;
+  trace("rejected", { runId: event.correlationId, invalidFields: event.invalidFields });
   writeAuditEvent(deps.audit, { ...event, type: "workflow_run", status });
   if (attemptedAction) writeAuditEvent(deps.audit, { ...event, type: "action_attempt", status });
   return WorkflowResponse.parse({

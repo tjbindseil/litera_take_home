@@ -1,4 +1,5 @@
 import type { DocType, EvidenceDoc } from "./data.js";
+import { trace } from "./trace.js";
 import { ModelAssessment, type Citation, type RiskLevel } from "./types.js";
 
 /** Returns unknown on purpose: callers must validate before using the output. */
@@ -84,6 +85,12 @@ export async function evaluateRisk(input: {
   const floor = maxRisk(rules.riskLevel, minRisk);
   const assessment = await askModel(model, question, evidence);
   const riskLevel = maxRisk(floor, assessment?.riskLevel ?? "high");
+  trace("3 risk evaluated", {
+    rules: rules.riskLevel,
+    actionFloor: minRisk,
+    model: assessment?.riskLevel ?? "unusable",
+    final: riskLevel,
+  });
 
   const reasons = [...rules.reasons];
   if (!assessment) reasons.push("AI assessment was unusable, so risk defaults to high.");

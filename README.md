@@ -11,6 +11,7 @@ Requires Node 22.12+ and npm. No API keys or services.
 ```sh
 npm ci
 npm run demo       # six scenarios plus the full audit trail
+TRACE=1 npm run demo   # also print each step as it runs (stderr)
 npm test
 npm run typecheck
 ```
@@ -40,6 +41,7 @@ request -> validate -> searchEvidence (tenant-scoped)
 | `src/approval.ts` | Approval requests and records |
 | `src/actions.ts` | Action registry: allowed roles, minimum risk, handler |
 | `src/audit.ts` | Audit events and in-memory sink |
+| `src/trace.ts` | Optional step tracing for development |
 | `src/types.ts` | Zod schemas for request, model output and response |
 
 ## Example
