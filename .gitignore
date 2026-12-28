@@ -1,0 +1,6 @@
+node_modules/
+.env*
+
+# Interview material: not ours to publish
+job_description.txt
+Senior_Regulated_AI_Action_Workflow_Engine*.pdf
