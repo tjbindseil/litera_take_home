@@ -81,6 +81,7 @@ export async function evaluateRisk(input: {
   model: RiskModel;
 }): Promise<RiskResult> {
   const { question, evidence, minRisk, model } = input;
+  // code review, need deep dive for more confidence here
   const rules = applyRules(evidence);
   const floor = maxRisk(rules.riskLevel, minRisk);
   const assessment = await askModel(model, question, evidence);
