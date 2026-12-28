@@ -1,0 +1,2 @@
+- from README: 'The mock model is deliberately gullible: it obeys the injected instruction and answers "low". The action is still blocked.'
+  - can you show me this in the code?
