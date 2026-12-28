@@ -91,6 +91,7 @@ export async function runWorkflow(input: unknown, deps: WorkflowDeps): Promise<W
     });
 
   // 3. Gate the action. These checks use only the request, code rules and stored approvals.
+  // code review - I guess there's only one action for now? (`markVendorApproved`)
   if (!action) return respond("not_requested");
 
   const attempt = { ...auditBase, type: "action_attempt" as const, riskLevel: risk.riskLevel };

@@ -7,3 +7,5 @@
 - nitpick in max risk func
 
 - I would need to really dig in to the business logic around the risk assessment with AI and hard code logic
+
+- only one action for now
