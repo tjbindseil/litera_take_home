@@ -29,8 +29,8 @@ export interface RiskResult {
 }
 
 const ORDER: RiskLevel[] = ["low", "medium", "high"];
-export const maxRisk = (...levels: RiskLevel[]): RiskLevel =>
-  ORDER[Math.max(...levels.map((l) => ORDER.indexOf(l)))]!;
+export const maxRisk = (first: RiskLevel, ...rest: RiskLevel[]): RiskLevel =>
+  rest.reduce((a, b) => (ORDER.indexOf(b) > ORDER.indexOf(a) ? b : a), first);
 
 /** Code rules for payment-data vendors. Reads metadata of verified documents only. */
 function applyRules(evidence: EvidenceDoc[]) {

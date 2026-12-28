@@ -12,3 +12,5 @@ issue resolved at 11:46
 helpful code understanding idea prompt: "add debugging to help me trace exectution" at 11:55
 
 what is a vendor vs a tenant? 12:13 (obviously overtime now, took a small break)
+
+minor `!` nitpick at 12:42
