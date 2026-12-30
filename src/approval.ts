@@ -14,15 +14,18 @@ interface ApprovalScope {
 interface ApprovalRequest extends ApprovalScope {
   id: string;
   approvedBy?: string;
+  consumed?: boolean;
 }
 
 export class ApprovalStore {
   private readonly requests: ApprovalRequest[] = [];
 
-  /** Verifies the approvedBy claim against a recorded approval, or opens a request. */
+  /** Verifies the approvedBy claim against a recorded approval, or opens a request.
+   * a successful check uses the approval */
   requestOrVerifyApproval(scope: ApprovalScope, claimedApprover?: string) {
     let request = this.requests.find(
       (r) =>
+        (r.consumed === undefined || !r.consumed) &&
         r.tenantId === scope.tenantId &&
         r.action === scope.action &&
         r.vendorId === scope.vendorId &&
@@ -33,6 +36,9 @@ export class ApprovalStore {
       this.requests.push(request);
     }
     const approved = request.approvedBy !== undefined && request.approvedBy === claimedApprover;
+    if (approved) {
+      request.consumed = true;
+    }
     return { approved, approvalRequestId: request.id };
   }
 
