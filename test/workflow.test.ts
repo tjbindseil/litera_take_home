@@ -112,6 +112,8 @@ describe("approval gate", () => {
     const approved = { ...request, approvedBy: "user-carol" };
     expect((await runWorkflow(approved, deps)).actionStatus).toBe("executed");
     expect((await runWorkflow(approved, deps)).actionStatus).toBe("blocked_pending_approval");
+
+    expect(deps.executeAction).toHaveBeenCalledTimes(1);
   });
 
   it("only passes one approval when multiple are trying to use the same one concurrently", async () => {
@@ -125,7 +127,9 @@ describe("approval gate", () => {
       (await Promise.all([promise1, promise2]))
         .map((result) => result.actionStatus)
         .sort((a, b) => a.localeCompare(b)),
-    ).toBe(["blocked_pending_approval", "executed"]);
+    ).toEqual(["blocked_pending_approval", "executed"]);
+
+    expect(deps.executeAction).toHaveBeenCalledTimes(1);
   });
 
   it("fails subsequent actions when the initial run fails", async () => {
@@ -136,9 +140,25 @@ describe("approval gate", () => {
     const approved = { ...request, approvedBy: "user-carol" };
     expect((await runWorkflow(approved, deps)).actionStatus).toBe("failed");
     expect((await runWorkflow(approved, deps)).actionStatus).toBe("blocked_pending_approval");
+
+    expect(deps.executeAction).toHaveBeenCalledTimes(1);
   });
 
-  it("passes after a fresh approval", async () => {});
+  it("passes after a fresh approval", async () => {
+    const { approvalRequestId } = await runWorkflow(request, deps);
+    expect(approve(approvalRequestId!)).toBe(true);
+
+    const approved = { ...request, approvedBy: "user-carol" };
+    const runWorkflowOutput1 = await runWorkflow(approved, deps);
+    const runWorkflowOutput2 = await runWorkflow(approved, deps);
+    expect(runWorkflowOutput1.actionStatus).toBe("executed");
+    expect(runWorkflowOutput2.actionStatus).toBe("blocked_pending_approval");
+
+    expect(approve(runWorkflowOutput2.approvalRequestId!)).toBe(true);
+    expect((await runWorkflow(approved, deps)).actionStatus).toBe("executed");
+
+    expect(deps.executeAction).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("authorization", () => {
