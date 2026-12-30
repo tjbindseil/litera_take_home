@@ -14,3 +14,7 @@ helpful code understanding idea prompt: "add debugging to help me trace exectuti
 what is a vendor vs a tenant? 12:13 (obviously overtime now, took a small break)
 
 minor `!` nitpick at 12:42
+
+----- another day (12/30/26)
+
+I will now ask the ai what to do, it is suggesting a few things but I am going to follow through on making approval usage one time, claude is guiding me in making this change so i get a better feel for the code base

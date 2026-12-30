@@ -104,6 +104,41 @@ describe("approval gate", () => {
       vendorId: "vendor-x",
     });
   });
+
+  it("fails when the approval is attempted to be reused", async () => {
+    const { approvalRequestId } = await runWorkflow(request, deps);
+    expect(approve(approvalRequestId!)).toBe(true);
+
+    const approved = { ...request, approvedBy: "user-carol" };
+    expect((await runWorkflow(approved, deps)).actionStatus).toBe("executed");
+    expect((await runWorkflow(approved, deps)).actionStatus).toBe("blocked_pending_approval");
+  });
+
+  it("only passes one approval when multiple are trying to use the same one concurrently", async () => {
+    const { approvalRequestId } = await runWorkflow(request, deps);
+    expect(approve(approvalRequestId!)).toBe(true);
+
+    const approved = { ...request, approvedBy: "user-carol" };
+    const promise1 = runWorkflow(approved, deps);
+    const promise2 = runWorkflow(approved, deps);
+    expect(
+      (await Promise.all([promise1, promise2]))
+        .map((result) => result.actionStatus)
+        .sort((a, b) => a.localeCompare(b)),
+    ).toBe(["blocked_pending_approval", "executed"]);
+  });
+
+  it("fails subsequent actions when the initial run fails", async () => {
+    const { approvalRequestId } = await runWorkflow(request, deps);
+    expect(approve(approvalRequestId!)).toBe(true);
+
+    deps.executeAction.mockRejectedValueOnce(new Error("boom"));
+    const approved = { ...request, approvedBy: "user-carol" };
+    expect((await runWorkflow(approved, deps)).actionStatus).toBe("failed");
+    expect((await runWorkflow(approved, deps)).actionStatus).toBe("blocked_pending_approval");
+  });
+
+  it("passes after a fresh approval", async () => {});
 });
 
 describe("authorization", () => {
