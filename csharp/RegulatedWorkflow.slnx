@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/RegulatedWorkflow/RegulatedWorkflow.csproj" />
+  <Project Path="test/RegulatedWorkflow.Tests/RegulatedWorkflow.Tests.csproj" />
+</Solution>
